@@ -5,7 +5,8 @@
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "start": "wrangler dev"
+    "start": "wrangler dev",
+    "test": "node --test --test-reporter=spec tests/auth.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.42.0"

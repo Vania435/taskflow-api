@@ -1,7 +1,7 @@
 # TaskFlow API (Cloudflare Workers + D1)
 
-Навчальний REST API для TaskFlow. Проєкти і завдання зберігаються в базі Cloudflare D1.
-API ще не має авторизації, тому запускається лише локально і не публікується (`wrangler deploy` не виконувати).
+Навчальний REST API для TaskFlow з реєстрацією, сесіями та доступом лише до власних записів.
+Запускається локально. Перед публікацією потрібні HTTPS, HttpOnly cookies, захист від CSRF та аудит.
 
 ## Локальний запуск
 
@@ -11,27 +11,37 @@ npx wrangler d1 migrations apply taskflow-db --local
 npx wrangler dev
 ```
 
-Адреса: http://localhost:8787. CORS дозволено для http://localhost:5173 і http://127.0.0.1:5173.
+Адреса: http://localhost:8787. Клієнт taskflow-demo звертається до API через proxy Vite (`/api`).
+
+Тести (потрібен запущений `npx wrangler dev`): `npm test`.
+
+## Автентифікація
+
+- Пароль: 12-128 символів, у базі лише ключ scrypt (N=16384, r=8, p=5) і випадкова сіль.
+- Токен сесії: 32 випадкові байти, діє 8 годин, у базі лише SHA-256.
+- Приватні запити: заголовок `Authorization: Bearer <token>`.
+- Вхід: до 5 невдалих спроб для пари email + IP, далі 429 на 15 хвилин.
 
 ## Маршрути
 
 | Метод | URL | Успіх | Помилки |
 |---|---|---|---|
-| GET | /api/health | 200 `{"status":"ok","database":"connected"}` | |
-| GET | /api/projects | 200 `{"data":[...]}` | |
-| GET | /api/tasks | 200 `{"data":[...]}`, фільтри `?status=` і `?q=` | 400 |
-| GET | /api/projects/:id, /api/tasks/:id | 200 `{"data":{...}}` | 404 |
-| POST | /api/projects, /api/tasks | 201, новий запис з UUID | 400, 415 |
-| PUT | /api/projects/:id, /api/tasks/:id | 200, оновлений запис | 400, 404, 415 |
-| DELETE | /api/projects/:id, /api/tasks/:id | 204 без тіла | 404 |
-| GET | /api/statistics | 200, кількість завдань за статусами | |
+| GET | /api/health | 200 `{"ok":true}` | |
+| POST | /api/auth/register | 201 `{token, user}` | 400, 409 |
+| POST | /api/auth/login | 200 `{token, user}` | 400, 401, 429 |
+| GET | /api/auth/me | 200 `{id, email}` | 401 |
+| POST | /api/auth/logout | 200 `{"ok":true}` | 401 |
+| GET | /api/tasks, /api/projects | 200, масив власних записів | 401 |
+| POST | /api/tasks, /api/projects | 201, новий запис | 400, 401, 404 |
+| GET | /api/tasks/:id, /api/projects/:id | 200 | 401, 404 |
+| PUT | /api/tasks/:id, /api/projects/:id | 200, оновлений запис | 400, 401, 404 |
+| DELETE | /api/tasks/:id, /api/projects/:id | 200 `{"ok":true}` | 401, 404, 409 |
 
-Поля проєкту: `name` (1-100), `description`.
-Поля завдання: `title` (1-150), `description`, `status` (todo, in_progress, done), `priority` (low, medium, high), `projectId`.
-Після видалення проєкту його завдання залишаються з `projectId = null`.
+Чужий запис завжди повертає 404. Проєкт із завданнями не видаляється (409).
 
 ## Структура
 
-- `migrations/0001_initial.sql` - таблиці projects і tasks
-- `src/d1-api.js` - маршрути, валідація, запити до D1
-- `src/index.js` - точка входу Worker
+- `migrations/` - 0001 таблиці, 0002 користувачі, сесії та власник, 0003 спроби входу
+- `src/index.js` - маршрути, `src/auth.js` - облікові записи і сесії
+- `src/resources.js` - CRUD з перевіркою власника, `src/http.js` - відповіді та перевірки
+- `tests/auth.test.mjs` - сценарії 1-17 і додаткові перевірки

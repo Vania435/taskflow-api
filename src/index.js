@@ -1,10 +1,30 @@
-// taskflow-api/src/index.js
-// Практична робота No 10: усі маршрути /api/health, /api/projects, /api/tasks
-// обробляє модуль D1. Демонстраційний API роботи No 9 збережено в історії Git.
-import { handleApi } from './d1-api.js';
+// Практична робота No 11: автентифікація і доступ лише до власних записів.
+// Незахищені CRUD-маршрути роботи No 10 прибрано, вони є в історії Git.
+import { HttpError, json } from './http.js';
+import { authRoute, currentUser } from './auth.js';
+import { resourceRoute } from './resources.js';
 
 export default {
   async fetch(request, env) {
-    return handleApi(request, env);
+    try {
+      const path = new URL(request.url).pathname;
+      if (path === '/api/health' && request.method === 'GET') {
+        return json({ ok: true });
+      }
+      if (path.startsWith('/api/auth/')) {
+        return await authRoute(request, env.DB, path);
+      }
+      if (/^\/api\/(tasks|projects)(?:\/|$)/.test(path)) {
+        const user = await currentUser(request, env.DB);
+        return await resourceRoute(request, env.DB, path, user.id);
+      }
+      return json({ error: 'Not found' }, 404);
+    } catch (error) {
+      if (error instanceof HttpError) {
+        return json({ error: error.message }, error.status, error.headers);
+      }
+      console.error('Request failed', error.name);
+      return json({ error: 'Internal server error' }, 500);
+    }
   },
 };
