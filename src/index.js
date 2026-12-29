@@ -1,8 +1,10 @@
-// Практична робота No 11: автентифікація і доступ лише до власних записів.
-// Незахищені CRUD-маршрути роботи No 10 прибрано, вони є в історії Git.
+// Один Worker обслуговує /api і статичні файли клієнта (assets у wrangler.jsonc).
 import { HttpError, json } from './http.js';
 import { authRoute, currentUser } from './auth.js';
 import { resourceRoute } from './resources.js';
+import { changeStatus } from './status.js';
+
+const STATUS_ROUTE = /^\/api\/tasks\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/status$/;
 
 export default {
   async fetch(request, env) {
@@ -16,6 +18,8 @@ export default {
       }
       if (/^\/api\/(tasks|projects)(?:\/|$)/.test(path)) {
         const user = await currentUser(request, env.DB);
+        const taskId = path.match(STATUS_ROUTE)?.[1];
+        if (taskId) return await changeStatus(request, env.DB, taskId, user.id);
         return await resourceRoute(request, env.DB, path, user.id);
       }
       return json({ error: 'Not found' }, 404);

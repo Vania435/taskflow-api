@@ -1,9 +1,9 @@
-// Запуск: у першому терміналі npx wrangler dev, у другому npm test.
+// Запуск: у першому терміналі npm run local, у другому npm test.
 // Кожен запуск створює нові тестові акаунти у локальній базі.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const base = process.env.API_URL ?? 'http://localhost:8787/api';
+const base = process.env.API_URL ?? 'http://127.0.0.1:8787/api';
 const run = Date.now();
 const password = 'Lab-only-pass-2026!';
 const A = { email: `test-a-${run}@example.test`, password };

@@ -3,10 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "deploy": "wrangler deploy",
     "dev": "wrangler dev",
     "start": "wrangler dev",
-    "test": "node --test --test-reporter=spec tests/auth.test.mjs"
+    "test": "node --test --test-reporter=spec tests/auth.test.mjs tests/status.test.mjs",
+    "local": "wrangler dev --ip 127.0.0.1 --port 8787",
+    "release": "npm --prefix ../taskflow-demo run build && wrangler d1 migrations apply taskflow-db --remote && wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "^4.42.0"
