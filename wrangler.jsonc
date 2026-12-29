@@ -2,6 +2,15 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "taskflow-api",
   "main": "src/index.js",
-  "compatibility_date": "2026-12-01",
-  "observability": { "enabled": true }
+  "compatibility_date": "2026-12-08",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "taskflow-db",
+      // Локальна база для практичної роботи. Хмарний database_id
+      // підставляється після npx wrangler d1 create taskflow-db.
+      "database_id": "00000000-0000-4000-8000-000000000010"
+    }
+  ]
 }
