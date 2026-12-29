@@ -1,29 +1,37 @@
-# TaskFlow API (навчальний REST API, Cloudflare Workers)
+# TaskFlow API (Cloudflare Workers + D1)
 
-Локальний запуск: `npx wrangler dev` → http://localhost:8787. Дані демонстраційні, без збереження.
-Усі відповіді: `Content-Type: application/json; charset=utf-8`, `Cache-Control: no-store`.
-CORS дозволено для http://localhost:5173 і http://127.0.0.1:5173.
+Навчальний REST API для TaskFlow. Проєкти і завдання зберігаються в базі Cloudflare D1.
+API ще не має авторизації, тому запускається лише локально і не публікується (`wrangler deploy` не виконувати).
 
-| Метод | URL | Параметри | Успіх | Помилки |
-|---|---|---|---|---|
-| GET | /api/health | - | 200 `{"status":"ok","service":"taskflow-api"}` | 405 |
-| GET | /api/tasks | `status` (todo/progress/done), `priority` (low/medium/high), `q`, `limit` (1-50), `offset` (>= 0) | 200 `{"data":[...],"total":3,"limit":50,"offset":0}` | 422, 405 |
-| GET | /api/tasks/{id} | id - число | 200 `{"data":{...}}` | 404, 405 |
-| GET | /api/stats | - | 200 `{"total":3,"byStatus":{"todo":1,"progress":1,"done":1}}` | 405 |
-| POST | /api/tasks/validate | JSON-тіло: `title` (1-120), `description` (<= 500), `status`, `priority` | 200 `{"valid":true,"normalized":{...}}` | 400, 422, 405 |
-| OPTIONS | /api/... | заголовок Origin | 204 + CORS-заголовки | 403 для чужого Origin |
-
-Приклад запиту:
+## Локальний запуск
 
 ```
-POST /api/tasks/validate
-{"title":"Перевірити HTTP API","status":"todo","priority":"high"}
+npm ci
+npx wrangler d1 migrations apply taskflow-db --local
+npx wrangler dev
 ```
 
-Приклад помилки 422:
+Адреса: http://localhost:8787. CORS дозволено для http://localhost:5173 і http://127.0.0.1:5173.
 
-```
-{"error":"Validation Error","fields":{"title":"Назва повинна містити від 1 до 120 символів."}}
-```
+## Маршрути
 
-Невідомий маршрут - 404 `{"error":"Not Found","message":"Маршрут не знайдено."}`.
+| Метод | URL | Успіх | Помилки |
+|---|---|---|---|
+| GET | /api/health | 200 `{"status":"ok","database":"connected"}` | |
+| GET | /api/projects | 200 `{"data":[...]}` | |
+| GET | /api/tasks | 200 `{"data":[...]}`, фільтри `?status=` і `?q=` | 400 |
+| GET | /api/projects/:id, /api/tasks/:id | 200 `{"data":{...}}` | 404 |
+| POST | /api/projects, /api/tasks | 201, новий запис з UUID | 400, 415 |
+| PUT | /api/projects/:id, /api/tasks/:id | 200, оновлений запис | 400, 404, 415 |
+| DELETE | /api/projects/:id, /api/tasks/:id | 204 без тіла | 404 |
+| GET | /api/statistics | 200, кількість завдань за статусами | |
+
+Поля проєкту: `name` (1-100), `description`.
+Поля завдання: `title` (1-150), `description`, `status` (todo, in_progress, done), `priority` (low, medium, high), `projectId`.
+Після видалення проєкту його завдання залишаються з `projectId = null`.
+
+## Структура
+
+- `migrations/0001_initial.sql` - таблиці projects і tasks
+- `src/d1-api.js` - маршрути, валідація, запити до D1
+- `src/index.js` - точка входу Worker

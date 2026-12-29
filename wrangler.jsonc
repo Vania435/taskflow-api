@@ -8,9 +8,9 @@
     {
       "binding": "DB",
       "database_name": "taskflow-db",
-      // Локальна база для практичної роботи. Хмарний database_id
-      // підставляється після npx wrangler d1 create taskflow-db.
-      "database_id": "00000000-0000-4000-8000-000000000010"
+      // Хмарну базу створено командою npx wrangler d1 create taskflow-db.
+      // Розробка і тести виконуються локально (--local).
+      "database_id": "6a615dab-0dc0-4727-87fc-bebd5d7ea8d4"
     }
   ]
 }
